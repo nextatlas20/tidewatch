@@ -11,11 +11,13 @@ The rows are sorted by module path and then by line number. `Line` points at the
 
 | Module | Symbol | Line | Since | Removal | Replacement |
 | --- | --- | --- | --- | --- | --- |
-| tidewatch/client.py | Client.send | 69 | 2.3 | 3.0 | Client.push |
-| tidewatch/config.py | load_legacy_config | 62 | 2.1 | 3.0 | load_config |
-| tidewatch/sinks/buffer.py | BufferSink.write | 27 | 2.2 | 3.0 | BufferSink.append |
+| tidewatch/client.py | Client.send | 81 | 2.3 | 3.0 | Client.push |
+| tidewatch/client.py | Client.describe | 86 | 2.4 | 3.0 | Client.info |
+| tidewatch/sinks/buffer.py | BufferSink.write | 32 | 2.2 | 3.0 | BufferSink.append |
+| tidewatch/sinks/buffer.py | BufferSink.drain_all | 44 | 2.7 | 3.0 | - |
 | tidewatch/sinks/http.py | HttpSink | 13 | 2.0 | 3.0 | tidewatch.sinks.webhook.WebhookSink |
 | tidewatch/transforms/window.py | rolling_window | 25 | 2.5 | 3.0 | sliding_window |
+| tidewatch/utils/timeparse.py | parse_epoch | 32 | 2.7 | 3.0 | parse_timestamp |
 
 ### Retention policy
 
