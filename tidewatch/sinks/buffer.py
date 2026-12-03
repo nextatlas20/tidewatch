@@ -7,11 +7,16 @@ from typing import Any, Dict, List
 
 from tidewatch.deprecation import deprecated
 
+MAX_BUFFER_LIMIT = 100000
+DEFAULT_LIMIT = 1000
+
 
 class BufferSink:
     """Collect records in memory and hand them downstream in batches."""
 
-    def __init__(self, limit: int = 1000) -> None:
+    def __init__(self, limit: int = DEFAULT_LIMIT) -> None:
+        if limit <= 0 or limit > MAX_BUFFER_LIMIT:
+            raise ValueError(f"limit must be between 1 and {MAX_BUFFER_LIMIT}")
         self.limit = int(limit)
         self._items: List[Dict[str, Any]] = []
         self._lock = threading.Lock()
@@ -35,6 +40,11 @@ class BufferSink:
             batch = self._items
             self._items = []
         return batch
+
+    @deprecated(since="2.7", remove_in="3.0")
+    def drain_all(self) -> List[Dict[str, Any]]:
+        """Deprecated blocking drain used by the old scheduler."""
+        return self.flush()
 
 
 def merge(sinks: List[BufferSink]) -> List[Dict[str, Any]]:

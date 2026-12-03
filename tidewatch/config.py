@@ -6,13 +6,13 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
-from tidewatch.deprecation import deprecated
 from tidewatch.errors import ConfigError
 
 DEFAULT_ENDPOINT = "https://ingest.tidewatch.local/v1"
 DEFAULT_BATCH_SIZE = 250
+DEFAULT_LABELS = {"origin": "tidewatch"}
 
 
 @dataclass
@@ -31,7 +31,7 @@ class PipelineConfig:
     endpoint: Endpoint = field(default_factory=Endpoint)
     batch_size: int = DEFAULT_BATCH_SIZE
     sinks: List[str] = field(default_factory=list)
-    labels: Dict[str, str] = field(default_factory=dict)
+    labels: Dict[str, str] = field(default_factory=lambda: dict(DEFAULT_LABELS))
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "PipelineConfig":
@@ -45,8 +45,21 @@ class PipelineConfig:
             endpoint=endpoint,
             batch_size=int(payload.get("batch_size", DEFAULT_BATCH_SIZE)),
             sinks=list(payload.get("sinks", [])),
-            labels=dict(payload.get("labels", {})),
+            labels=dict(payload.get("labels", DEFAULT_LABELS)),
         )
+
+    def as_dict(self) -> Dict[str, Any]:
+        """Render the configuration back into its JSON-friendly form."""
+        return {
+            "endpoint": {
+                "url": self.endpoint.url,
+                "timeout": self.endpoint.timeout,
+                "headers": dict(self.endpoint.headers),
+            },
+            "batch_size": self.batch_size,
+            "sinks": list(self.sinks),
+            "labels": dict(self.labels),
+        }
 
 
 def load_config(path: str | os.PathLike[str]) -> PipelineConfig:
@@ -57,16 +70,3 @@ def load_config(path: str | os.PathLike[str]) -> PipelineConfig:
     except (OSError, json.JSONDecodeError) as exc:
         raise ConfigError(f"cannot read configuration {document}: {exc}") from exc
     return PipelineConfig.from_dict(payload)
-
-
-@deprecated(since="2.1", remove_in="3.0", replacement="load_config")
-def load_legacy_config(path: str, *, section: Optional[str] = None) -> Dict[str, Any]:
-    """Read the pre-2.0 INI-style configuration format."""
-    document = Path(path)
-    try:
-        payload = json.loads(document.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ConfigError(f"cannot read configuration {document}: {exc}") from exc
-    if section is not None:
-        return dict(payload.get(section, {}))
-    return dict(payload)
